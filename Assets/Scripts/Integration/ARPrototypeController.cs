@@ -29,6 +29,8 @@ namespace RiftHuntersAR.Integration
         [SerializeField] private Text scoreText;
         [SerializeField] private Text feedbackText;
         [SerializeField] private Button shootButton;
+        [Header("Solo para la escena PCGame")]
+        [SerializeField] private bool modoComputadoraEscena;
         private readonly List<RaycastResult> uiHits = new();
         private bool placed;
         private PlayerHealth player;
@@ -89,9 +91,9 @@ namespace RiftHuntersAR.Integration
                 gameObject.AddComponent<ControlesComputadora>().Unir(this);
         }
 
-        static bool SeguimientoARReal()
+        bool SeguimientoARReal()
         {
-            if (EsComputadora) return false;
+            if (modoComputadoraEscena && EsComputadora) return false;
             return ARSession.state == ARSessionState.SessionTracking;
         }
 
@@ -345,7 +347,7 @@ namespace RiftHuntersAR.Integration
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             UpdateScore(score.Score);
 
-            if (EsComputadora)
+            if (modoComputadoraEscena && EsComputadora)
             {
                 // En PC no se usa ARCore ni la cámara: se apaga la sesión AR
                 // (los scripts de AR siguen en el proyecto, no se borran)
@@ -423,7 +425,7 @@ namespace RiftHuntersAR.Integration
             if (state == "COUNTDOWN" && !string.IsNullOrEmpty(TextoCuenta))
                 feedbackText.text = TextoCuenta;
 
-            if (EsComputadora && !SeguimientoARReal())
+            if (modoComputadoraEscena && EsComputadora && !SeguimientoARReal())
                 HabilitarPruebaEscritorio();
             bool tracking = SeguimientoDisponible;
             var armaActual = enlaceCombate != null && enlaceCombate.Armas != null ? enlaceCombate.Armas.Actual : null;
