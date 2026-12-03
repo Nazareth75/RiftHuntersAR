@@ -61,7 +61,11 @@ namespace RiftHuntersAR.Integration
             Derrotados++;
             puntuacion.AgregarPuntos(enemigo.Puntos);
         }
-        private void AlAtacarJugador(int unidades) => jugador.TakeDamage(unidades * danoPorUnidad);
+        private void AlAtacarJugador(int unidades)
+        {
+            float factor=gameObject.scene.name=="PCGame"?1f+.055f*Mathf.Max(0,(RiftHunters.Game.GameManager.Instance?.NumeroOleada??1)-1):1f;
+            jugador.TakeDamage(unidades*danoPorUnidad*factor);
+        }
 
         public void GenerarEnemigo(PortalSpawnPoint portal, int oleada, int posicion)
         {

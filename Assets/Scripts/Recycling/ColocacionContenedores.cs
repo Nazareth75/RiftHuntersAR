@@ -37,6 +37,29 @@ namespace RiftHuntersAR.Recycling
             if (Compacto) return;
             Reubicar();
         }
+        public void PrepararFijoPC(PortalSpawnPoint origen, Camera vista, RecyclingVisualCatalog recursos)
+        {
+            portal=origen;camara=vista;catalogo=recursos;
+            if(!Crear())return;
+            var piso=GameObject.Find("Escenario PC/Piso").GetComponent<Collider>().bounds;
+            for(int i=0;i<3;i++)
+            {
+                var estacion=estaciones[i];
+                estacion.transform.position=new Vector3(piso.center.x-5+(i-1)*1.5f,piso.max.y,piso.center.z);
+                estacion.transform.rotation=Quaternion.identity;
+                estacion.transform.localScale=catalogo.Station(i).transform.localScale*1.3f;
+                foreach(var colision in estacion.GetComponentsInChildren<Collider>())colision.enabled=true;
+                if(estacion.transform.Find("Categoria PC")==null)
+                {
+                    var rotulo=new GameObject("Categoria PC");rotulo.transform.SetParent(estacion.transform,false);
+                    rotulo.transform.position=estacion.transform.position+Vector3.up*1.5f;
+                    rotulo.transform.rotation=Quaternion.Euler(0,90,0);
+                    var texto=rotulo.AddComponent<TextMesh>();texto.text=new[]{"PLASTICO","PAPEL","METAL"}[i];
+                    texto.fontSize=48;texto.characterSize=.035f;texto.anchor=TextAnchor.MiddleCenter;texto.color=Color.cyan;
+                }
+            }
+            Raiz.gameObject.SetActive(true);Guardado=true;Buscando=Compacto=false;PuedeColocar=false;
+        }
         public void Reubicar()
         {
             Guardado = Compacto = PuedeColocar = false; Buscando = true; siguienteConsulta = 0;
@@ -46,7 +69,7 @@ namespace RiftHuntersAR.Recycling
         public void Ocultar()
         {
             Buscando = PuedeColocar = false;
-            if (Raiz != null) Raiz.gameObject.SetActive(false);
+            if (Raiz != null && gameObject.scene.name != "PCGame") Raiz.gameObject.SetActive(false);
         }
         public void UsarBotones()
         {
@@ -100,9 +123,9 @@ namespace RiftHuntersAR.Recycling
                     foreach (var colision in estacion.GetComponentsInChildren<Collider>()) colision.enabled = false;
                     foreach (var dibujo in estacion.GetComponentsInChildren<Renderer>()) dibujo.SetPropertyBlock(bloque);
                 }
-                PuedeColocar = true; Mensaje = "TOCA PARA FIJAR LOS CONTENEDORES AQU√ç\nESTA POSICI√ìN SE CONSERVAR√Å"; return;
+                PuedeColocar = true; Mensaje = "TOCA PARA FIJAR LOS CONTENEDORES AQUÕ\nESTA POSICI”N SE CONSERVAR¡"; return;
             }
-            Mensaje = "AQU√ç NO CABEN: APUNTA A OTRO PUNTO DEL SUELO\nO ELIGE USAR BOTONES";
+            Mensaje = "AQUÕ NO CABEN: APUNTA A OTRO PUNTO DEL SUELO\nO ELIGE USAR BOTONES";
         }
         bool ValidarFila(Vector3 centro, Vector3 frente, Vector3 lado, Vector3 arriba, float escala)
         {
@@ -114,7 +137,7 @@ namespace RiftHuntersAR.Recycling
                 if (vista.z < .45f || vista.x < .06f || vista.x > .94f || vista.y < .08f || vista.y > .9f) return false;
                 if (Vector3.ProjectOnPlane(punto - portal.transform.position, arriba).magnitude < .45f
                     || Vector3.ProjectOnPlane(punto - portal.SpawnPoint.position, arriba).magnitude < .3f) return false;
-                // Evitar colocar la fila detr√°s del portal visto desde el jugador.
+                // Evitar colocar la fila detr·s del portal visto desde el jugador.
                 if (Vector3.Dot(punto - portal.transform.position, camara.transform.forward) > -.15f) return false;
                 for (int x = -1; x <= 1; x += 2)
                 for (int z = -1; z <= 1; z += 2)
@@ -129,7 +152,7 @@ namespace RiftHuntersAR.Recycling
             for (int i = 0; i < 3; i++)
                 if (catalogo.Station(i) == null || catalogo.Station(i).GetComponent<RecycleStation>() == null) return false;
             estaciones.Clear();
-            Raiz = new GameObject("Contenedores - posici√≥n guardada").transform;
+            Raiz = new GameObject("Contenedores - posiciÛn guardada").transform;
             Raiz.SetParent(portal.transform.parent, false);
             for (int i = 0; i < 3; i++) estaciones.Add(Instantiate(catalogo.Station(i), Raiz).GetComponent<RecycleStation>());
             return true;
