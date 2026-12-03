@@ -1,9 +1,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
 namespace RiftHuntersAR.Integration
 {
-    // Controles de laptop para ARGame. En el celular no se añade.
+    // Controles de escritorio compartidos; se activan solo en modo computadora.
     public sealed class ControlesComputadora : MonoBehaviour
     {
         private const float SensibilidadRaton = 0.12f;
@@ -23,6 +24,12 @@ namespace RiftHuntersAR.Integration
         private void Update()
         {
             if (controlador == null || !controlador.ModoComputadora) return;
+            if (!Application.isFocused)
+            {
+                SoltarCursor();
+                return;
+            }
+            PrepararGiro();
             Keyboard teclado = Keyboard.current;
             Mouse raton = Mouse.current;
 
@@ -43,7 +50,8 @@ namespace RiftHuntersAR.Integration
             bool capturado = Cursor.lockState == CursorLockMode.Locked;
             if (!capturado)
             {
-                if (raton != null && raton.leftButton.wasPressedThisFrame && Application.isFocused)
+                if (raton != null && raton.leftButton.wasPressedThisFrame
+                    && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
                     CapturarCursor();
             }
             else if (raton != null)
@@ -77,17 +85,20 @@ namespace RiftHuntersAR.Integration
 
         private void Girar()
         {
-            Transform camara = controlador.CamaraJuego.transform;
+            PrepararGiro();
+            giroVertical = Mathf.Clamp(giroVertical, -60f, 60f);
+            controlador.CamaraJuego.transform.rotation = Quaternion.Euler(giroVertical, giroHorizontal, 0f);
+        }
+
+        private void PrepararGiro()
+        {
             if (!giroListo)
             {
-                Vector3 angulos = camara.eulerAngles;
+                Vector3 angulos = controlador.CamaraJuego.transform.eulerAngles;
                 giroHorizontal = angulos.y;
                 giroVertical = angulos.x > 180f ? angulos.x - 360f : angulos.x;
                 giroListo = true;
-                return;
             }
-            giroVertical = Mathf.Clamp(giroVertical, -60f, 60f);
-            camara.rotation = Quaternion.Euler(giroVertical, giroHorizontal, 0f);
         }
 
         private static void CapturarCursor()
@@ -98,12 +109,16 @@ namespace RiftHuntersAR.Integration
 
         private static void SoltarCursor()
         {
-            if (Cursor.lockState == CursorLockMode.None) return;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
 
         private void OnDisable() => SoltarCursor();
+
+        private void OnApplicationFocus(bool enfocado)
+        {
+            if (!enfocado) SoltarCursor();
+        }
 
         private void OnGUI()
         {
