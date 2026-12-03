@@ -84,8 +84,8 @@ namespace RiftHuntersAR.Integration.Editor
                     for(int i=0;i<120;i++)movimiento.Mover(Vector2.zero,false,1f/60);
                     posicion = c.CamaraJuego.transform.position;
                     Capturar(c,"PC-Inicio");
-                    // La misma funcion que ejecutan Enter y clic.
-                    typeof(ARPrototypeController).GetMethod("ColocarPortalSimulado", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(c, null);
+                    Exigir(c.GetComponent<InterfazPC>().MenuInicial,"Falta menu inicial");
+                    c.GetComponent<InterfazPC>().IniciarJuego();
                     Exigir(c.PortalActivo != null, "No se coloco portal");
                     File.AppendAllText("Library/PruebaPC.txt", "PASS modo PC, controles, escenario y portal\n");
                     paso = 10;
@@ -160,7 +160,24 @@ namespace RiftHuntersAR.Integration.Editor
                     var manager=RiftHunters.Game.GameManager.Instance;
                     var cola=typeof(RiftHunters.Game.GameManager).GetField("pendientes",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(manager);
                     cola.GetType().GetMethod("Clear").Invoke(cola,null);
-                    c.Generador.Limpiar();manager.EnemigosAgotados();paso=6;
+                    c.Generador.Limpiar();
+                    var zona=RiftHuntersAR.Recycling.PollutionZone.For(c.PortalActivo.transform.parent);
+                    var prueba=new GameObject("Residuo de prueba PC");prueba.SetActive(false);prueba.transform.SetParent(zona.transform,false);
+                    prueba.AddComponent<BoxCollider>();
+                    var residuo=prueba.AddComponent<RiftHuntersAR.Recycling.RecyclableItem>();residuo.Configure(RiftHuntersAR.Recycling.RecyclingCategory.Plastic);prueba.SetActive(true);
+                    manager.EnemigosAgotados();paso=60;
+                }
+                else if(paso==60)
+                {
+                    var flujo=c.GetComponent<RiftHuntersAR.Recycling.RecyclingGameplay>();
+                    if(!flujo.ClasificacionCompacta || !flujo.InputAvailable || flujo.Items.Count==0)return;
+                    Exigir(!flujo.EsperandoColocacion,"PC sigue pidiendo colocar contenedores");
+                    Exigir(flujo.Select(flujo.Items[0]),"No selecciona residuo");
+                    Exigir(!flujo.ClasificarCategoria(RiftHuntersAR.Recycling.RecyclingCategory.Metal),"Acepta material incorrecto");
+                    Exigir(flujo.ClasificarCategoria(RiftHuntersAR.Recycling.RecyclingCategory.Plastic),"No clasifica material correcto");
+                    Exigir(flujo.EcoPoints==50,"No entrega ECO");
+                    File.AppendAllText("Library/PruebaPC.txt","PASS reciclaje PC sin colocacion, seleccion, rechazo de material incorrecto y +50 ECO\n");
+                    paso=6;
                 }
                 else if(paso==6)
                 {

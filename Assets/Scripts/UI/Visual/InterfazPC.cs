@@ -35,6 +35,14 @@ namespace RiftHuntersAR.UI.Visual
         Image reticula;
         string pantalla = "";
         int armaTienda;
+        bool menuInicial = true;
+        public bool MenuInicial => menuInicial;
+        public void IniciarJuego()
+        {
+            if (!menuInicial) return;
+            menuInicial=false;
+            c.IniciarPruebaEscritorio(new Vector3(0,0,5));
+        }
         float danoHasta, vidaAnterior = 100;
         Sprite portalRecortado;
         static readonly Color Cian = new(.26f, .88f, 1f);
@@ -178,7 +186,7 @@ namespace RiftHuntersAR.UI.Visual
             pendiente=Texto("Pendientes",recuperacion,"",new Vector2(.5f,.5f),new Vector2(0,50),new Vector2(790,45),20,Verde,TextAlignmentOptions.Center);
             confirmar=Boton("Confirmar",recuperacion,"COLOCAR CONTENEDORES",new Vector2(-170,-10),new Vector2(310,48),()=>reciclaje.ConfirmarContenedores());
             compacto=Boton("Compacto",recuperacion,"CLASIFICAR CON BOTONES",new Vector2(170,-10),new Vector2(310,48),()=>reciclaje.UsarBotonesClasificacion());
-            string[] nombres={"PLASTICO","PAPEL","METAL"};
+            string[] nombres={"1  PLASTICO","2  PAPEL","3  METAL"};
             for(int i=0;i<3;i++){int k=i;categorias[i]=Boton("Categoria"+i,recuperacion,nombres[i],new Vector2((i-1)*235,-10),new Vector2(220,48),()=>reciclaje.ClasificarCategoria((RecyclingCategory)k));}
             reubicar=Boton("Reubicar",recuperacion,"REUBICAR",new Vector2(0,-61),new Vector2(230,30),()=>reciclaje.ReubicarContenedores());
         }
@@ -196,22 +204,28 @@ namespace RiftHuntersAR.UI.Visual
             var tarjeta=Marco("Tarjeta",modal,new Vector2(.5f,.5f),Vector2.zero,new Vector2(shop?1000:880,shop?650:510),.97f);
             tarjeta.corte=30;
             Imagen("PortalDecorativo",tarjeta.transform,portal,new Vector2(.5f,.5f),new Vector2(shop?365:310,55),new Vector2(170,170),new Color(.18f,.6f,1,.16f));
-            string titulo=tipo=="pause"?"EN PAUSA":tipo=="end"?(c.CurrentState=="VICTORY"?"NEXO PROTEGIDO":"NEXO PERDIDO"):shop?"ARSENAL ECO":"ZONA RECUPERADA";
+            string titulo=tipo=="menu"?"RIFT HUNTERS":tipo=="pause"?"EN PAUSA":tipo=="end"?(c.CurrentState=="VICTORY"?"NEXO PROTEGIDO":"NEXO PERDIDO"):shop?"ARSENAL ECO":"ZONA RECUPERADA";
             Texto("Seccion",tarjeta.transform,"RIFT HUNTERS   /   "+(shop?"MEJORAS":"MISION"),new Vector2(.5f,.5f),new Vector2(0,shop?267:190),new Vector2(shop?880:740,28),13,Cian).characterSpacing=3;
             Texto("Titulo",tarjeta.transform,titulo,new Vector2(.5f,.5f),new Vector2(0,shop?209:124),new Vector2(shop?880:740,70),45,Blanco).fontStyle=FontStyles.Bold;
             mensajeModal=Texto("Detalle",tarjeta.transform,"",new Vector2(.5f,.5f),new Vector2(0,shop?151:45),new Vector2(shop?880:740,76),21,Tenue);
             mensajeModal.textWrappingMode=TextWrappingModes.Normal;
-            if(tipo=="pause")
+            if(tipo=="menu")
+            {
+                mensajeModal.text="Protege el nexo. Sobrevive a doce oleadas y recupera la zona.\nWASD: mover · Shift: correr · Mouse: apuntar · R: recargar";
+                Boton("Jugar",tarjeta.transform,"JUGAR",new Vector2(-190,-78),new Vector2(360,60),IniciarJuego);
+                Boton("Salir",tarjeta.transform,"SALIR",new Vector2(190,-78),new Vector2(360,60),()=>Application.Quit());
+            }
+            else if(tipo=="pause")
             {
                 mensajeModal.text="WASD para moverte. Shift para correr.\nMouse para apuntar; clic o Espacio para disparar.";
                 Boton("Continuar",tarjeta.transform,"VOLVER A LA PARTIDA",new Vector2(-190,-78),new Vector2(360,60),()=>c.CambiarPausaPrueba());
-                Boton("Menu",tarjeta.transform,"MENU PRINCIPAL",new Vector2(190,-78),new Vector2(360,60),()=>SceneManager.LoadScene("MainMenu"));
+                Boton("Menu",tarjeta.transform,"MENU PRINCIPAL",new Vector2(190,-78),new Vector2(360,60),()=>SceneManager.LoadScene("PCGame"));
             }
             else if(tipo=="end")
             {
                 mensajeModal.text=$"{anterior.score.Score:N0} PUNTOS   /   {c.EnemigosDerrotados} ENEMIGOS\n{Tiempo(c.TiempoPartida)} DE MISION   /   {reciclaje.EcoTotal} ECO RECUPERADO";
                 Boton("Reintentar",tarjeta.transform,"ENTER  /  REINTENTAR",new Vector2(-190,-78),new Vector2(360,60),()=>c.ReintentarPrueba());
-                Boton("Menu",tarjeta.transform,"MENU PRINCIPAL",new Vector2(190,-78),new Vector2(360,60),()=>SceneManager.LoadScene("MainMenu"));
+                Boton("Menu",tarjeta.transform,"MENU PRINCIPAL",new Vector2(190,-78),new Vector2(360,60),()=>SceneManager.LoadScene("PCGame"));
             }
             else if(tipo=="between")
             {
@@ -260,24 +274,25 @@ namespace RiftHuntersAR.UI.Visual
             string state=c.CurrentState;
             bool fin=state=="GAME_OVER"||state=="VICTORY";
             bool entre=GameManager.Instance!=null&&GameManager.Instance.EntreOleadas;
-            CambiarPantalla(fin?"end":c.EnPausa?"pause":tienda.Abierta?"shop":entre?"between":"");
-            desplegar.gameObject.SetActive(state=="SCANNING");
+            CambiarPantalla(menuInicial?"menu":fin?"end":c.EnPausa?"pause":tienda.Abierta?"shop":entre?"between":"");
+            desplegar.gameObject.SetActive(false);
             reticula.gameObject.SetActive(state=="WAVE"&&!c.EnPausa);
             reticula.sprite=anterior.crosshair!=null?anterior.crosshair.sprite:mira;
             jefe.gameObject.SetActive(c.EsJefe&&state=="WAVE");barraJefe.gameObject.SetActive(c.EsJefe&&state=="WAVE"&&c.FraccionJefe>=0);
             jefe.text=c.NucleosJefe!=null?"RIFT GUARDIAN   /   "+c.NucleosJefe.Pista:"RIFT GUARDIAN";
             barraJefe.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,600*Mathf.Clamp01(c.FraccionJefe));
-            aviso.text=state=="SCANNING"?"ESTABLECE EL PUNTO DE INVASION":state=="COUNTDOWN"?c.TextoCuenta:
+            aviso.text=state=="SCANNING"?"":state=="COUNTDOWN"?c.TextoCuenta:
                 state=="WAVE"&&!string.IsNullOrEmpty(c.AnuncioOleada)?c.AnuncioOleada:"";
             ayuda.text=state=="WAVE"&&Cursor.lockState!=CursorLockMode.Locked&&!c.EnPausa?"CLIC EN EL ESCENARIO PARA APUNTAR  /  WASD PARA MOVERTE":"WASD  MOVER   /   SHIFT  CORRER   /   MOUSE  APUNTAR   /   ESC  PAUSA";
             recuperacion.gameObject.SetActive(reciclaje.Active&&!entre&&!fin);
             if(reciclaje.Active)
             {
-                pendiente.text=$"RECUPERACION ECO   /   {reciclaje.PendingCount} RESIDUOS   /   "+(reciclaje.Selected!=null?"ELIGE SU MATERIAL":"SELECCIONA UN RESIDUO");
+                if(reciclaje.EsperandoColocacion)reciclaje.UsarBotonesClasificacion();
+                pendiente.text=$"RECUPERACION ECO   /   {reciclaje.PendingCount} RESIDUOS   /   "+(reciclaje.Selected!=null?"ELIGE SU MATERIAL":"CLIC EN UN RESIDUO O USA E PARA SELECCIONAR");
                 confirmar.gameObject.SetActive(reciclaje.EsperandoColocacion);confirmar.interactable=reciclaje.PuedeConfirmarContenedores;
                 compacto.gameObject.SetActive(reciclaje.EsperandoColocacion);
                 for(int i=0;i<3;i++){categorias[i].gameObject.SetActive(reciclaje.ClasificacionCompacta);categorias[i].interactable=reciclaje.InputAvailable&&reciclaje.Selected!=null;}
-                reubicar.gameObject.SetActive(reciclaje.InputAvailable);
+                reubicar.gameObject.SetActive(false);
             }
             if(pantalla=="shop")
             {

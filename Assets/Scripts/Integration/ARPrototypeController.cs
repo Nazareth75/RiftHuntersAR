@@ -461,7 +461,7 @@ namespace RiftHuntersAR.Integration
             if (!placed && pruebaEscritorio && !SeguimientoARReal())
             {
                 statusText.text = TextoEditorColocar;
-                if (PulsoColocarSimulado())
+                if (gameObject.scene.name != "PCGame" && PulsoColocarSimulado())
                     ColocarPortalSimulado();
                 return;
             }

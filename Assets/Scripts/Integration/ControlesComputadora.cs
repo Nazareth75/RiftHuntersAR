@@ -53,6 +53,24 @@ namespace RiftHuntersAR.Integration
 
             if (!EnCombate)
             {
+                var residuos=controlador.GetComponent<RiftHuntersAR.Recycling.RecyclingGameplay>();
+                if(teclado!=null && residuos!=null && residuos.Active)
+                {
+                    if(teclado.eKey.wasPressedThisFrame)
+                    {
+                        RiftHuntersAR.Recycling.RecyclableItem cercano=null;float distancia=float.PositiveInfinity;
+                        foreach(var item in residuos.Items)
+                        {
+                            if(item==null || !item.Classifiable || !item.IsSettled)continue;
+                            float d=Vector3.Distance(controlador.CamaraJuego.transform.position,item.transform.position);
+                            if(d<distancia){distancia=d;cercano=item;}
+                        }
+                        if(cercano!=null)residuos.Select(cercano);
+                    }
+                    if(teclado.digit1Key.wasPressedThisFrame)residuos.ClasificarCategoria(RiftHuntersAR.Recycling.RecyclingCategory.Plastic);
+                    if(teclado.digit2Key.wasPressedThisFrame)residuos.ClasificarCategoria(RiftHuntersAR.Recycling.RecyclingCategory.Paper);
+                    if(teclado.digit3Key.wasPressedThisFrame)residuos.ClasificarCategoria(RiftHuntersAR.Recycling.RecyclingCategory.Metal);
+                }
                 movimiento?.Mover(EntradaMovimiento(teclado), teclado != null && (teclado.leftShiftKey.isPressed || teclado.rightShiftKey.isPressed), Time.deltaTime);
                 SoltarCursor();
                 return;
@@ -147,7 +165,7 @@ namespace RiftHuntersAR.Integration
             {
                 "SCANNING" => "Enter o clic: colocar el portal",
                 "GAME_OVER" or "VICTORY" => "Enter: reintentar",
-                "PORTAL_PLACED" or "COUNTDOWN" => "PrepÃ¡rate: al empezar, haz clic para apuntar con el mouse",
+                "PORTAL_PLACED" or "COUNTDOWN" => "Prepárate: al empezar, haz clic para apuntar con el mouse",
                 _ => Cursor.lockState == CursorLockMode.Locked
                     ? "Mouse o flechas/WASD: apuntar | Clic o Espacio: disparar | R: recargar | 1/2/3 o rueda: arma | P o Esc: pausa"
                     : controlador.EnPausa ? "PAUSA | P o Esc: seguir" : "Haz clic en el juego para apuntar con el mouse",

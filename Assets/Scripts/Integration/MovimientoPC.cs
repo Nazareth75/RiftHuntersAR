@@ -50,8 +50,7 @@ namespace RiftHuntersAR.Integration
             if (portal == portalAjustado) return;
             // Escala de PC y apoyo real de la geometria, conservando el prefab compartido de AR.
             var origen = portal.parent != null ? portal.parent : portal;
-            var frente = controlador.CamaraJuego.transform.forward; frente.y=0; frente.Normalize();
-            var punto = controlador.CamaraJuego.transform.position + frente * 5;
+            var punto = piso.bounds.center + Vector3.forward * 5;
             punto.x=Mathf.Clamp(punto.x,piso.bounds.min.x+2,piso.bounds.max.x-2);
             punto.z=Mathf.Clamp(punto.z,piso.bounds.min.z+2,piso.bounds.max.z-2);
             origen.position=new Vector3(punto.x,piso.bounds.max.y,punto.z);
@@ -87,6 +86,7 @@ namespace RiftHuntersAR.Integration
                 caida = 0;
             }
             estabaTerminada = terminada;
+            if (controlador.GetComponent<RiftHuntersAR.UI.Visual.InterfazPC>()?.MenuInicial == true) return;
             if (terminada || controlador.EnPausa || !controlador.SeguimientoDisponible || estado == "RECOVERY") return;
             var adelante = controlador.CamaraJuego.transform.forward;
             adelante.y = 0;
