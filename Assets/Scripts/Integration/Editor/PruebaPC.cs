@@ -97,7 +97,16 @@ namespace RiftHuntersAR.Integration.Editor
                     Exigir(Mathf.Abs(c.PortalActivo.transform.TransformPoint(new Vector3(0,limitesPortal.min.y,0)).y-GameObject.Find("Escenario PC/Piso").GetComponent<Collider>().bounds.max.y)<.03f,"Portal no apoyado en el piso");
                     Capturar(c,"PC-HUD");
                     ProbarMovimiento(c);
-                    paso=1;
+                    c.Player.TakeDamage(10);espera=ahora+.12;
+                    paso=11;
+                }
+                else if(paso==11 && ahora>espera)
+                {
+                    var borde=c.GetComponent<InterfazPC>().Contenido.Find("Dano0").GetComponent<Image>();
+                    Exigir(borde.color.a>0 && borde.color.r>.8f,"No aparece borde rojo de dano");
+                    Capturar(c,"PC-Dano");
+                    c.Player.ResetHealth();
+                    File.AppendAllText("Library/PruebaPC.txt","PASS borde rojo al recibir dano\n");paso=1;
                 }
                 else if (paso == 1)
                 {
@@ -170,13 +179,17 @@ namespace RiftHuntersAR.Integration.Editor
                 else if(paso==60)
                 {
                     var flujo=c.GetComponent<RiftHuntersAR.Recycling.RecyclingGameplay>();
-                    if(!flujo.ClasificacionCompacta || !flujo.InputAvailable || flujo.Items.Count==0)return;
+                    if(flujo.Stations.Count!=3 || !flujo.InputAvailable || flujo.Items.Count==0)return;
                     Exigir(!flujo.EsperandoColocacion,"PC sigue pidiendo colocar contenedores");
+                    var motor=c.CamaraJuego.transform.root.GetComponent<MovimientoPC>();
+                    motor.Motor.enabled=false;motor.transform.position+=flujo.Items[0].transform.position-c.CamaraJuego.transform.position+Vector3.up*1.5f;motor.Motor.enabled=true;
                     Exigir(flujo.Select(flujo.Items[0]),"No selecciona residuo");
-                    Exigir(!flujo.ClasificarCategoria(RiftHuntersAR.Recycling.RecyclingCategory.Metal),"Acepta material incorrecto");
-                    Exigir(flujo.ClasificarCategoria(RiftHuntersAR.Recycling.RecyclingCategory.Plastic),"No clasifica material correcto");
+                    var incorrecto=flujo.Stations[2];motor.Motor.enabled=false;motor.transform.position+=incorrecto.transform.position-c.CamaraJuego.transform.position+Vector3.up*1.5f;motor.Motor.enabled=true;
+                    Exigir(!flujo.Classify(incorrecto),"Acepta material incorrecto");
+                    var correcto=flujo.Stations[0];motor.Motor.enabled=false;motor.transform.position+=correcto.transform.position-c.CamaraJuego.transform.position+Vector3.up*1.5f;motor.Motor.enabled=true;
+                    Exigir(flujo.Classify(correcto),"No clasifica material correcto");
                     Exigir(flujo.EcoPoints==50,"No entrega ECO");
-                    File.AppendAllText("Library/PruebaPC.txt","PASS reciclaje PC sin colocacion, seleccion, rechazo de material incorrecto y +50 ECO\n");
+                    File.AppendAllText("Library/PruebaPC.txt","PASS reciclaje PC con tres basureros fijos, recoger, entregar cerca, rechazo incorrecto y +50 ECO\n");
                     paso=6;
                 }
                 else if(paso==6)

@@ -44,9 +44,9 @@ namespace RiftHuntersAR.Recycling
         public bool ClasificacionCompacta => Active && initialized && !ZoneRecovered && colocacion != null && colocacion.Compacto;
         public bool ReadyToAdvance => ZoneRecovered && Items.Count==0;
         public string Instruction => !Active?"":!controller.SeguimientoDisponible?"RECUPERANDO TRACKING: MIRA EL PORTAL":
-            ZoneRecovered?$"ZONA RECUPERADA\n+{collectedThisWave*50} ECO":!initialized?"ZONA CONTAMINADA\nPREPARANDO RECUPERACIÃ“N":
+            ZoneRecovered?$"ZONA RECUPERADA\n+{collectedThisWave*50} ECO":!initialized?"ZONA CONTAMINADA\nPREPARANDO RECUPERACIÓN":
             EsperandoColocacion?colocacion.Mensaje:
-            ClasificacionCompacta?(Selected!=null?"ELIGE PLÃSTICO, PAPEL O METAL":"TOCA UN RESIDUO Y USA LOS BOTONES"):
+            ClasificacionCompacta?(Selected!=null?"ELIGE PLÁSTICO, PAPEL O METAL":"TOCA UN RESIDUO Y USA LOS BOTONES"):
             Selected!=null?"TOCA EL CONTENEDOR CORRECTO":"ZONA CONTAMINADA\nCLASIFICA LOS RESIDUOS";
         void Awake()
         {
@@ -124,12 +124,13 @@ namespace RiftHuntersAR.Recycling
                 }
                 return;
             }
-            // TambiÃ©n se pueden seleccionar residuos en el modo de botones.
+            // También se pueden seleccionar residuos en el modo de botones.
             if(TryTap(out Vector2 point))HandleTap(point);
         }
         void TryPlaceStations()
         {
-            colocacion.Preparar(controller.PortalActivo, controller.CamaraJuego, catalog);
+            if(gameObject.scene.name=="PCGame")colocacion.PrepararFijoPC(controller.PortalActivo,controller.CamaraJuego,catalog);
+            else colocacion.Preparar(controller.PortalActivo, controller.CamaraJuego, catalog);
             SincronizarEstaciones();
         }
         void SincronizarEstaciones()
@@ -157,11 +158,13 @@ namespace RiftHuntersAR.Recycling
         public bool Select(RecyclableItem item)
         {
             if(!InputAvailable || item==null || !item.IsSettled || !Items.Contains(item) || !item.Classifiable)return false;
+            if(gameObject.scene.name=="PCGame" && (Selected!=null || Vector3.Distance(controller.CamaraJuego.transform.position,item.transform.position)>2.7f))return false;
             Deselect();Selected=item;Selected.SetSelected(true);Feedback="RESIDUO SELECCIONADO";feedbackTime=1;return true;
         }
         public bool Classify(RecycleStation station)
         {
             if(!InputAvailable || ClasificacionCompacta || Selected==null || station==null || !station.gameObject.activeInHierarchy || !stations.Contains(station))return false;
+            if(gameObject.scene.name=="PCGame" && Vector3.Distance(controller.CamaraJuego.transform.position,station.transform.position)>2.8f)return false;
             return Clasificar(station.Category, station.transform.TransformPoint(Vector3.up * .65f));
         }
         public bool ClasificarCategoria(RecyclingCategory categoria)

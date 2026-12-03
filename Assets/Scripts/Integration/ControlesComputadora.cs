@@ -56,20 +56,36 @@ namespace RiftHuntersAR.Integration
                 var residuos=controlador.GetComponent<RiftHuntersAR.Recycling.RecyclingGameplay>();
                 if(teclado!=null && residuos!=null && residuos.Active)
                 {
+                    if(raton!=null && raton.rightButton.isPressed)
+                    {
+                        giroHorizontal+=raton.delta.ReadValue().x*SensibilidadRaton;
+                        giroVertical-=raton.delta.ReadValue().y*SensibilidadRaton;
+                        Girar();
+                    }
                     if(teclado.eKey.wasPressedThisFrame)
                     {
-                        RiftHuntersAR.Recycling.RecyclableItem cercano=null;float distancia=float.PositiveInfinity;
-                        foreach(var item in residuos.Items)
+                        if(residuos.Selected!=null)
                         {
-                            if(item==null || !item.Classifiable || !item.IsSettled)continue;
-                            float d=Vector3.Distance(controlador.CamaraJuego.transform.position,item.transform.position);
-                            if(d<distancia){distancia=d;cercano=item;}
+                            RiftHuntersAR.Recycling.RecycleStation cercana=null;float distancia=2.8f;
+                            foreach(var estacion in residuos.Stations)
+                            {
+                                float d=Vector3.Distance(controlador.CamaraJuego.transform.position,estacion.transform.position);
+                                if(d<distancia){distancia=d;cercana=estacion;}
+                            }
+                            if(cercana!=null)residuos.Classify(cercana);
                         }
-                        if(cercano!=null)residuos.Select(cercano);
+                        else
+                        {
+                            RiftHuntersAR.Recycling.RecyclableItem cercano=null;float distancia=2.7f;
+                            foreach(var item in residuos.Items)
+                            {
+                                if(item==null || !item.Classifiable || !item.IsSettled)continue;
+                                float d=Vector3.Distance(controlador.CamaraJuego.transform.position,item.transform.position);
+                                if(d<distancia){distancia=d;cercano=item;}
+                            }
+                            if(cercano!=null)residuos.Select(cercano);
+                        }
                     }
-                    if(teclado.digit1Key.wasPressedThisFrame)residuos.ClasificarCategoria(RiftHuntersAR.Recycling.RecyclingCategory.Plastic);
-                    if(teclado.digit2Key.wasPressedThisFrame)residuos.ClasificarCategoria(RiftHuntersAR.Recycling.RecyclingCategory.Paper);
-                    if(teclado.digit3Key.wasPressedThisFrame)residuos.ClasificarCategoria(RiftHuntersAR.Recycling.RecyclingCategory.Metal);
                 }
                 movimiento?.Mover(EntradaMovimiento(teclado), teclado != null && (teclado.leftShiftKey.isPressed || teclado.rightShiftKey.isPressed), Time.deltaTime);
                 SoltarCursor();

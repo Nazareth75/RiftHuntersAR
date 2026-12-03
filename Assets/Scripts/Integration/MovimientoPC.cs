@@ -46,6 +46,9 @@ namespace RiftHuntersAR.Integration
         void LateUpdate()
         {
             if (controlador == null || piso == null || controlador.PortalActivo == null) return;
+            var reciclaje=controlador.GetComponent<RiftHuntersAR.Recycling.RecyclingGameplay>();
+            if(reciclaje.Selected!=null)
+                reciclaje.Selected.transform.position=controlador.CamaraJuego.transform.TransformPoint(new Vector3(.3f,-.3f,.7f));
             var portal = controlador.PortalActivo.transform;
             if (portal == portalAjustado) return;
             // Escala de PC y apoyo real de la geometria, conservando el prefab compartido de AR.
@@ -66,6 +69,8 @@ namespace RiftHuntersAR.Integration
 
         void AjustarEnemigo(Enemigo enemigo)
         {
+            int oleada=RiftHunters.Game.GameManager.Instance!=null?RiftHunters.Game.GameManager.Instance.NumeroOleada:1;
+            enemigo.ConfigurarEstadisticas(enemigo.VidaMaxima,Mathf.Max(1.15f,enemigo.Velocidad*2f)*(1f+.09f*(oleada-1)),enemigo.DanoAtaque,enemigo.Puntos);
             float altura=enemigo.GetComponent<NucleosJefe>()!=null?1.9f:enemigo.name.Contains("Tanque")?1.5f:enemigo.name.Contains("Rapido")?1.05f:1.25f;
             if(ModeloDeIntegracion.MedirVisible(enemigo.gameObject,enemigo.transform,out var medidas) && medidas.size.y>.001f)
                 enemigo.transform.localScale *= altura/(medidas.size.y*Mathf.Abs(enemigo.transform.lossyScale.y));
@@ -87,7 +92,7 @@ namespace RiftHuntersAR.Integration
             }
             estabaTerminada = terminada;
             if (controlador.GetComponent<RiftHuntersAR.UI.Visual.InterfazPC>()?.MenuInicial == true) return;
-            if (terminada || controlador.EnPausa || !controlador.SeguimientoDisponible || estado == "RECOVERY") return;
+            if (terminada || controlador.EnPausa || !controlador.SeguimientoDisponible) return;
             var adelante = controlador.CamaraJuego.transform.forward;
             adelante.y = 0;
             if (adelante.sqrMagnitude < .001f) adelante = Vector3.forward;

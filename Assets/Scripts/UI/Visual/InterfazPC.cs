@@ -45,6 +45,7 @@ namespace RiftHuntersAR.UI.Visual
         }
         float danoHasta, vidaAnterior = 100;
         Sprite portalRecortado;
+        Image[] bordesDano;
         static readonly Color Cian = new(.26f, .88f, 1f);
         static readonly Color Blanco = new(.88f, .95f, 1f);
         static readonly Color Tenue = new(.45f, .62f, .72f);
@@ -62,6 +63,7 @@ namespace RiftHuntersAR.UI.Visual
             portalRecortado=Sprite.Create(portal.texture,region,new Vector2(.5f,.5f),portal.pixelsPerUnit);
             portal=portalRecortado;
             Construir();
+            c.Player.Changed+=AlCambiarVida;
         }
 
         RectTransform Rect(string nombre, Transform padre, Vector2 ancla, Vector2 posicion, Vector2 tamano)
@@ -177,6 +179,15 @@ namespace RiftHuntersAR.UI.Visual
             barraJefe=Imagen("VidaJefe",raiz,null,new Vector2(.5f,1),new Vector2(-300,-168),new Vector2(600,4),new Color(1,.24f,.43f));barraJefe.rectTransform.pivot=new Vector2(0,.5f);
             desplegar=Boton("Desplegar",raiz,"ENTER  /  DESPLEGAR PORTAL",new Vector2(0,-140),new Vector2(390,54),()=>c.SendMessage("ColocarPortalSimulado"));
             ConstruirReciclaje();
+            bordesDano=new Image[4];
+            for(int i=0;i<4;i++)
+            {
+                var b=Imagen("Dano"+i,raiz,null,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,Color.clear);
+                b.rectTransform.anchorMin=i==0?new Vector2(0,0):i==1?new Vector2(1,0):i==2?new Vector2(0,1):Vector2.zero;
+                b.rectTransform.anchorMax=i<2?new Vector2(i,1):i==2?Vector2.one:new Vector2(1,0);
+                b.rectTransform.sizeDelta=i<2?new Vector2(45,0):new Vector2(0,40);
+                bordesDano[i]=b;
+            }
         }
 
         void ConstruirReciclaje()
@@ -250,6 +261,16 @@ namespace RiftHuntersAR.UI.Visual
             Texto("Pie",tarjeta.transform,"DEFENSA â€¢ RECUPERACION â€¢ SUPERVIVENCIA",new Vector2(.5f,.5f),new Vector2(0,shop?-284:-200),new Vector2(740,30),12,Tenue).characterSpacing=2;
         }
 
+        void AlCambiarVida()
+        {
+            if(c.Player.CurrentHealth<vidaAnterior)
+            {
+                danoHasta=Time.unscaledTime+.5f;
+                foreach(var borde in bordesDano)borde.color=new Color(.9f,.025f,.04f,.3f);
+            }
+            vidaAnterior=c.Player.CurrentHealth;
+        }
+
         void LateUpdate()
         {
             if(c==null || Lienzo==null || anterior==null)return;
@@ -258,6 +279,7 @@ namespace RiftHuntersAR.UI.Visual
             foreach(var raycaster in anterior.GetComponentsInChildren<GraphicRaycaster>(true))raycaster.enabled=false;
             float hp=c.Player.CurrentHealth;
             if(hp<vidaAnterior)danoHasta=Time.unscaledTime+.35f;vidaAnterior=hp;
+            foreach(var borde in bordesDano)borde.color=new Color(.9f,.025f,.04f,Mathf.Clamp01((danoHasta-Time.unscaledTime)/.5f)*.3f);
             vida.text=$"{Mathf.CeilToInt(hp)} <size=17>HP</size>";barraVida.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,292*Mathf.Clamp01(hp/100));
             barraVida.color=Time.unscaledTime<danoHasta?new Color(1,.25f,.4f):Cian;
             int llenas=Mathf.CeilToInt(hp/(100f/3f));for(int i=0;i<3;i++)vidas[i].sprite=i<llenas?corazones[0]:corazones[1];
@@ -287,8 +309,9 @@ namespace RiftHuntersAR.UI.Visual
             recuperacion.gameObject.SetActive(reciclaje.Active&&!entre&&!fin);
             if(reciclaje.Active)
             {
-                if(reciclaje.EsperandoColocacion)reciclaje.UsarBotonesClasificacion();
-                pendiente.text=$"RECUPERACION ECO   /   {reciclaje.PendingCount} RESIDUOS   /   "+(reciclaje.Selected!=null?"ELIGE SU MATERIAL":"CLIC EN UN RESIDUO O USA E PARA SELECCIONAR");
+                ayuda.text="E  RECOGER / ENTREGAR   ·   WASD  MOVER   ·   MANTEN CLIC DERECHO PARA MIRAR";
+
+                pendiente.text=$"RECUPERACION ECO   /   {reciclaje.PendingCount} RESIDUOS   /   "+(reciclaje.Selected!=null?"LLEVALO A SU BASURERO Y PULSA E":"ACERCATE A UN RESIDUO Y PULSA E");
                 confirmar.gameObject.SetActive(reciclaje.EsperandoColocacion);confirmar.interactable=reciclaje.PuedeConfirmarContenedores;
                 compacto.gameObject.SetActive(reciclaje.EsperandoColocacion);
                 for(int i=0;i<3;i++){categorias[i].gameObject.SetActive(reciclaje.ClasificacionCompacta);categorias[i].interactable=reciclaje.InputAvailable&&reciclaje.Selected!=null;}
@@ -303,6 +326,6 @@ namespace RiftHuntersAR.UI.Visual
         }
 
         static string Tiempo(float segundos){int s=Mathf.FloorToInt(segundos);return $"{s/60:00}:{s%60:00}";}
-        void OnDestroy(){if(Lienzo!=null)Destroy(Lienzo.gameObject);if(portalRecortado!=null)Destroy(portalRecortado);}
+        void OnDestroy(){if(c!=null && c.Player!=null)c.Player.Changed-=AlCambiarVida;if(Lienzo!=null)Destroy(Lienzo.gameObject);if(portalRecortado!=null)Destroy(portalRecortado);}
     }
 }
