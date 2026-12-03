@@ -91,6 +91,7 @@ namespace RiftHuntersAR.Integration
 
         static bool SeguimientoARReal()
         {
+            if (EsComputadora) return false;
             return ARSession.state == ARSessionState.SessionTracking;
         }
 
@@ -343,6 +344,15 @@ namespace RiftHuntersAR.Integration
             Application.targetFrameRate = 30;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             UpdateScore(score.Score);
+
+            if (EsComputadora)
+            {
+                // En PC no se usa ARCore ni la cámara: se apaga la sesión AR
+                // (los scripts de AR siguen en el proyecto, no se borran)
+                ARSession sesion = FindFirstObjectByType<ARSession>();
+                if (sesion != null) sesion.enabled = false;
+                HabilitarPruebaEscritorio();
+            }
         }
 
         private void UpdateScore(int value) { scoreText.text = $"SCORE: {value}"; }
