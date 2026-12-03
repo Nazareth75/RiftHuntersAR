@@ -15,8 +15,18 @@ namespace RiftHuntersAR.Integration
         private float giroVertical;
         private bool giroListo;
         private GUIStyle estiloAyuda;
+        private MovimientoPC movimiento;
 
-        public void Unir(ARPrototypeController valor) => controlador = valor;
+        public void Unir(ARPrototypeController valor)
+        {
+            controlador = valor;
+            if (gameObject.scene.name == "PCGame")
+            {
+                var origen = controlador.CamaraJuego.transform.root.gameObject;
+                movimiento = origen.GetComponent<MovimientoPC>() ?? origen.AddComponent<MovimientoPC>();
+                movimiento.Configurar(controlador);
+            }
+        }
 
         private bool EnCombate => controlador.CurrentState == "WAVE" && !controlador.EnPausa;
         private bool Terminada => controlador.CurrentState == "GAME_OVER" || controlador.CurrentState == "VICTORY";
@@ -43,6 +53,7 @@ namespace RiftHuntersAR.Integration
 
             if (!EnCombate)
             {
+                movimiento?.Mover(EntradaMovimiento(teclado), teclado != null && (teclado.leftShiftKey.isPressed || teclado.rightShiftKey.isPressed), Time.deltaTime);
                 SoltarCursor();
                 return;
             }
@@ -72,16 +83,23 @@ namespace RiftHuntersAR.Integration
                 if (teclado.digit1Key.wasPressedThisFrame || teclado.numpad1Key.wasPressedThisFrame) controlador.SeleccionarArma(0);
                 if (teclado.digit2Key.wasPressedThisFrame || teclado.numpad2Key.wasPressedThisFrame) controlador.SeleccionarArma(1);
                 if (teclado.digit3Key.wasPressedThisFrame || teclado.numpad3Key.wasPressedThisFrame) controlador.SeleccionarArma(2);
-                float horizontal = (teclado.rightArrowKey.isPressed || teclado.dKey.isPressed ? 1 : 0)
-                    - (teclado.leftArrowKey.isPressed || teclado.aKey.isPressed ? 1 : 0);
-                float vertical = (teclado.upArrowKey.isPressed || teclado.wKey.isPressed ? 1 : 0)
-                    - (teclado.downArrowKey.isPressed || teclado.sKey.isPressed ? 1 : 0);
+                float horizontal = (teclado.rightArrowKey.isPressed || (movimiento == null && teclado.dKey.isPressed) ? 1 : 0)
+                    - (teclado.leftArrowKey.isPressed || (movimiento == null && teclado.aKey.isPressed) ? 1 : 0);
+                float vertical = (teclado.upArrowKey.isPressed || (movimiento == null && teclado.wKey.isPressed) ? 1 : 0)
+                    - (teclado.downArrowKey.isPressed || (movimiento == null && teclado.sKey.isPressed) ? 1 : 0);
                 giroHorizontal += horizontal * VelocidadFlechas * Time.deltaTime;
                 giroVertical -= vertical * VelocidadFlechas * Time.deltaTime;
+                movimiento?.Mover(EntradaMovimiento(teclado),
+                    teclado.leftShiftKey.isPressed || teclado.rightShiftKey.isPressed, Time.deltaTime);
             }
+            else movimiento?.Mover(Vector2.zero, false, Time.deltaTime);
 
             Girar();
         }
+
+        private static Vector2 EntradaMovimiento(Keyboard teclado) => teclado == null ? Vector2.zero : new Vector2(
+            (teclado.dKey.isPressed ? 1 : 0) - (teclado.aKey.isPressed ? 1 : 0),
+            (teclado.wKey.isPressed ? 1 : 0) - (teclado.sKey.isPressed ? 1 : 0));
 
         private void Girar()
         {
@@ -123,6 +141,7 @@ namespace RiftHuntersAR.Integration
         private void OnGUI()
         {
             if (controlador == null || !controlador.ModoComputadora) return;
+            if (movimiento != null) return; // PCGame tiene su propio HUD, sin cajas IMGUI.
             estiloAyuda ??= new GUIStyle(GUI.skin.box) { fontSize = 14, alignment = TextAnchor.MiddleLeft, wordWrap = true };
             string texto = controlador.CurrentState switch
             {
