@@ -7,6 +7,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.XR.ARFoundation;
 using RiftHuntersAR.AR;
+using RiftHuntersAR.UI.Visual;
+using TMPro;
 
 namespace RiftHuntersAR.Integration.Editor
 {
@@ -14,6 +16,24 @@ namespace RiftHuntersAR.Integration.Editor
     {
         const string Escena = "Assets/Scenes/Gameplay/PCGame.unity";
         const string Carpeta = "Assets/Scenes/Gameplay/PCMaterials";
+
+        public static void ConfigurarInterfaz()
+        {
+            var escena = EditorSceneManager.OpenScene(Escena);
+            var controlador = UnityEngine.Object.FindFirstObjectByType<ARPrototypeController>();
+            var interfaz = controlador.GetComponent<InterfazPC>() ?? controlador.gameObject.AddComponent<InterfazPC>();
+            const string arte = "Assets/Art/UI/Approved/";
+            interfaz.fuente = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+            interfaz.portal = AssetDatabase.LoadAssetAtPath<Sprite>(arte + "icon_portal.png");
+            interfaz.mira = AssetDatabase.LoadAssetAtPath<Sprite>(arte + "crosshair_normal.png");
+            interfaz.iconosArmas = new[] { "icon_plasma", "icon_electrica", "icon_energia_pesada" }.Select(n => AssetDatabase.LoadAssetAtPath<Sprite>(arte+n+".png")).ToArray();
+            interfaz.corazones = new[] { "heart_full", "heart_empty" }.Select(n => AssetDatabase.LoadAssetAtPath<Sprite>(arte+n+".png")).ToArray();
+            if (interfaz.fuente == null || interfaz.portal == null || interfaz.mira == null || interfaz.iconosArmas.Any(s=>s==null) || interfaz.corazones.Any(s=>s==null))
+                throw new Exception("Faltan recursos de la interfaz PC");
+            EditorUtility.SetDirty(interfaz);
+            EditorSceneManager.MarkSceneDirty(escena);
+            EditorSceneManager.SaveScene(escena);
+        }
 
         [MenuItem("Rift Hunters/PC/Preparar escenario")]
         public static void Preparar()

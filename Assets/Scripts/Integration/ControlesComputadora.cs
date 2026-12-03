@@ -15,8 +15,18 @@ namespace RiftHuntersAR.Integration
         private float giroVertical;
         private bool giroListo;
         private GUIStyle estiloAyuda;
+        private MovimientoPC movimiento;
 
-        public void Unir(ARPrototypeController valor) => controlador = valor;
+        public void Unir(ARPrototypeController valor)
+        {
+            controlador = valor;
+            if (gameObject.scene.name == "PCGame")
+            {
+                var origen = controlador.CamaraJuego.transform.root.gameObject;
+                movimiento = origen.GetComponent<MovimientoPC>() ?? origen.AddComponent<MovimientoPC>();
+                movimiento.Configurar(controlador);
+            }
+        }
 
         private bool EnCombate => controlador.CurrentState == "WAVE" && !controlador.EnPausa;
         private bool Terminada => controlador.CurrentState == "GAME_OVER" || controlador.CurrentState == "VICTORY";
@@ -43,6 +53,41 @@ namespace RiftHuntersAR.Integration
 
             if (!EnCombate)
             {
+                var residuos=controlador.GetComponent<RiftHuntersAR.Recycling.RecyclingGameplay>();
+                if(teclado!=null && residuos!=null && residuos.Active)
+                {
+                    if(raton!=null && raton.rightButton.isPressed)
+                    {
+                        giroHorizontal+=raton.delta.ReadValue().x*SensibilidadRaton;
+                        giroVertical-=raton.delta.ReadValue().y*SensibilidadRaton;
+                        Girar();
+                    }
+                    if(teclado.eKey.wasPressedThisFrame)
+                    {
+                        if(residuos.Selected!=null)
+                        {
+                            RiftHuntersAR.Recycling.RecycleStation cercana=null;float distancia=2.8f;
+                            foreach(var estacion in residuos.Stations)
+                            {
+                                float d=Vector3.Distance(controlador.CamaraJuego.transform.position,estacion.transform.position);
+                                if(d<distancia){distancia=d;cercana=estacion;}
+                            }
+                            if(cercana!=null)residuos.Classify(cercana);
+                        }
+                        else
+                        {
+                            RiftHuntersAR.Recycling.RecyclableItem cercano=null;float distancia=2.7f;
+                            foreach(var item in residuos.Items)
+                            {
+                                if(item==null || !item.Classifiable || !item.IsSettled)continue;
+                                float d=Vector3.Distance(controlador.CamaraJuego.transform.position,item.transform.position);
+                                if(d<distancia){distancia=d;cercano=item;}
+                            }
+                            if(cercano!=null)residuos.Select(cercano);
+                        }
+                    }
+                }
+                movimiento?.Mover(EntradaMovimiento(teclado), teclado != null && (teclado.leftShiftKey.isPressed || teclado.rightShiftKey.isPressed), Time.deltaTime);
                 SoltarCursor();
                 return;
             }
@@ -72,16 +117,23 @@ namespace RiftHuntersAR.Integration
                 if (teclado.digit1Key.wasPressedThisFrame || teclado.numpad1Key.wasPressedThisFrame) controlador.SeleccionarArma(0);
                 if (teclado.digit2Key.wasPressedThisFrame || teclado.numpad2Key.wasPressedThisFrame) controlador.SeleccionarArma(1);
                 if (teclado.digit3Key.wasPressedThisFrame || teclado.numpad3Key.wasPressedThisFrame) controlador.SeleccionarArma(2);
-                float horizontal = (teclado.rightArrowKey.isPressed || teclado.dKey.isPressed ? 1 : 0)
-                    - (teclado.leftArrowKey.isPressed || teclado.aKey.isPressed ? 1 : 0);
-                float vertical = (teclado.upArrowKey.isPressed || teclado.wKey.isPressed ? 1 : 0)
-                    - (teclado.downArrowKey.isPressed || teclado.sKey.isPressed ? 1 : 0);
+                float horizontal = (teclado.rightArrowKey.isPressed || (movimiento == null && teclado.dKey.isPressed) ? 1 : 0)
+                    - (teclado.leftArrowKey.isPressed || (movimiento == null && teclado.aKey.isPressed) ? 1 : 0);
+                float vertical = (teclado.upArrowKey.isPressed || (movimiento == null && teclado.wKey.isPressed) ? 1 : 0)
+                    - (teclado.downArrowKey.isPressed || (movimiento == null && teclado.sKey.isPressed) ? 1 : 0);
                 giroHorizontal += horizontal * VelocidadFlechas * Time.deltaTime;
                 giroVertical -= vertical * VelocidadFlechas * Time.deltaTime;
+                movimiento?.Mover(EntradaMovimiento(teclado),
+                    teclado.leftShiftKey.isPressed || teclado.rightShiftKey.isPressed, Time.deltaTime);
             }
+            else movimiento?.Mover(Vector2.zero, false, Time.deltaTime);
 
             Girar();
         }
+
+        private static Vector2 EntradaMovimiento(Keyboard teclado) => teclado == null ? Vector2.zero : new Vector2(
+            (teclado.dKey.isPressed ? 1 : 0) - (teclado.aKey.isPressed ? 1 : 0),
+            (teclado.wKey.isPressed ? 1 : 0) - (teclado.sKey.isPressed ? 1 : 0));
 
         private void Girar()
         {
@@ -123,12 +175,13 @@ namespace RiftHuntersAR.Integration
         private void OnGUI()
         {
             if (controlador == null || !controlador.ModoComputadora) return;
+            if (movimiento != null) return; // PCGame tiene su propio HUD, sin cajas IMGUI.
             estiloAyuda ??= new GUIStyle(GUI.skin.box) { fontSize = 14, alignment = TextAnchor.MiddleLeft, wordWrap = true };
             string texto = controlador.CurrentState switch
             {
                 "SCANNING" => "Enter o clic: colocar el portal",
                 "GAME_OVER" or "VICTORY" => "Enter: reintentar",
-                "PORTAL_PLACED" or "COUNTDOWN" => "PrepÃ¡rate: al empezar, haz clic para apuntar con el mouse",
+                "PORTAL_PLACED" or "COUNTDOWN" => "Prepárate: al empezar, haz clic para apuntar con el mouse",
                 _ => Cursor.lockState == CursorLockMode.Locked
                     ? "Mouse o flechas/WASD: apuntar | Clic o Espacio: disparar | R: recargar | 1/2/3 o rueda: arma | P o Esc: pausa"
                     : controlador.EnPausa ? "PAUSA | P o Esc: seguir" : "Haz clic en el juego para apuntar con el mouse",

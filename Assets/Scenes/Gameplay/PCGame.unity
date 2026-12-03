@@ -145,6 +145,7 @@ GameObject:
   - component: {fileID: 80839748}
   - component: {fileID: 80839747}
   - component: {fileID: 80839746}
+  - component: {fileID: 80839750}
   m_Layer: 0
   m_Name: Prototype Systems
   m_TagString: Untagged
@@ -219,6 +220,28 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &80839750
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 80839745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65d74df8dd36de248a7be60db1d2438e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiftHuntersAR.UI.Visual.InterfazPC
+  fuente: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  portal: {fileID: 21300000, guid: 5e43e9b49cfbdec46bd4fae818e618b7, type: 3}
+  mira: {fileID: 21300000, guid: fa5354507239e33458b8e09ee5788fa3, type: 3}
+  iconosArmas:
+  - {fileID: 21300000, guid: 335f8b6656266c440aea3bc818c5ff14, type: 3}
+  - {fileID: 21300000, guid: 76a5fb1330c169c479af8e784fa892b4, type: 3}
+  - {fileID: 21300000, guid: 38008c2d31eff7a40b9750a8e0ea2ca5, type: 3}
+  corazones:
+  - {fileID: 21300000, guid: 2cf318d25a6fc474d8d5278577491899, type: 3}
+  - {fileID: 21300000, guid: 7054b176f3092e141a8ea79e45240c3f, type: 3}
 --- !u!1 &87253090
 GameObject:
   m_ObjectHideFlags: 0
