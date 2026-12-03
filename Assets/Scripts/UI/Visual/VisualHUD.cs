@@ -159,13 +159,14 @@ namespace RiftHuntersAR.UI.Visual
             bool avisoJefe = state == "WAVE" && controller != null && controller.AnunciandoJefe && bossMessage != null;
             // El cartel de eliminado comparte altura con el HUD del jefe; no se muestra mientras el jefe está en pantalla.
             bool mostrarEliminado = killed && !mostrarJefe && state=="WAVE";
-            message.gameObject.SetActive((mostrarEliminado || avisoJefe || state == "SCANNING") && !editorSinPlano);
+            bool modoPc = controller != null && controller.ModoComputadora;
+            message.gameObject.SetActive((mostrarEliminado || avisoJefe || (state == "SCANNING" && !modoPc)) && !editorSinPlano);
             message.sprite = avisoJefe ? bossMessage : mostrarEliminado ? killMessage : colocar ? placeMessage : scanMessage;
             var nucleos = controller != null ? controller.NucleosJefe : null;
             string anuncio = controller != null ? controller.AnuncioOleada : "";
             if (state == "COUNTDOWN" && controller != null) stateValue.text = controller.TextoCuenta;
-            else if (state == "SCANNING") stateValue.text = status;
-            else if (controller != null && !controller.SeguimientoDisponible && state == "WAVE") stateValue.text = status;
+            else if (state == "SCANNING") stateValue.text = modoPc ? ARPrototypeController.TextoEditorColocar : status;
+            else if (controller != null && !controller.SeguimientoDisponible && state == "WAVE" && !modoPc) stateValue.text = status;
             else if (state == "WAVE" && controller != null && controller.Generador != null && controller.Generador.EsperandoDistancia)
                 stateValue.text = "Aléjate un poco del portal para que salgan los enemigos.";
             else if (state == "WAVE" && !string.IsNullOrEmpty(anuncio)) stateValue.text = anuncio;
